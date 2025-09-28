@@ -1,0 +1,12 @@
+# Python virtual environment
+venv/
+.env/
+ENV/
+env/
+.pytest_cache
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
