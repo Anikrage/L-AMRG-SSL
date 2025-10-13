@@ -1,9 +1,3 @@
-#!/usr/bin/env python3
-"""
-L-AMRG-SSL Installation Verification Script
-Comprehensive script to verify and install all dependencies for the L-AMRG-SSL framework.
-"""
-
 import os
 import sys
 import subprocess
@@ -14,8 +8,6 @@ from pathlib import Path
 from typing import Dict, List, Tuple, Optional, Any
 import warnings
 
-# Suppress warnings during checks
-warnings.filterwarnings('ignore')
 
 class Colors:
     """ANSI color codes for terminal output."""

@@ -1,10 +1,6 @@
-#!/usr/bin/env python3
-"""Test L-AMRG-SSL directly with dimension debugging"""
-
 import sys
 import os
 import src
-# Add current directory to path
 sys.path.insert(0, os.getcwd())
 
 print("=" * 60)

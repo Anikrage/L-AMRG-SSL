@@ -9,12 +9,10 @@ import sys
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
-# Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 from tests.test_helpers import assert_tensor_shape, parametrize_device
 
-# Try to import actual encoders, fallback to mocks if not available
 try:
     from src.models.encoders import (
         MobileNetEncoder3D, ResolutionEncoder, EfficientEncoder
@@ -23,7 +21,6 @@ try:
 except ImportError:
     ENCODERS_AVAILABLE = False
     
-    # Create placeholder classes for testing
     class MobileNetEncoder3D:
         def __init__(self, **kwargs):
             pass

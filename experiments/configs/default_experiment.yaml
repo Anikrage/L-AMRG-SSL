@@ -1,0 +1,55 @@
+# L-AMRG-SSL Default Experiment Configuration
+
+experiment:
+  name: "lamrgssl_brain_tumor_classification"
+  description: "Brain tumor classification using L-AMRG-SSL framework"
+  author: "Anik Halder"
+  
+model:
+  input_channels: 4  # T1, T1CE, T2, FLAIR
+  num_classes: 4     # glioma, meningioma, pituitary, healthy
+  base_channels: 32
+  use_attention: true
+  memory_efficient: true
+  
+data:
+  task: "classification"
+  train_data_path: "./data/brats/train"
+  val_data_path: "./data/brats/val" 
+  test_data_path: "./data/brats/test"
+  
+  transforms:
+    resize: [128, 128, 128]
+    normalize: "z_score"
+    augment: true
+    augmentation_probability: 0.3
+    
+training:
+  enabled: true
+  epochs: 50
+  batch_size: 4
+  learning_rate: 0.001
+  weight_decay: 1e-4
+  scheduler: "cosine"
+  
+  # Early stopping
+  patience: 10
+  min_delta: 0.001
+  
+  # Checkpointing
+  save_every: 5
+  save_best: true
+  
+  # Self-supervised learning
+  ssl_weight: 0.1
+  ssl_warmup_epochs: 5
+  
+evaluation:
+  metrics: ["accuracy", "precision", "recall", "f1_score", "auc"]
+  confusion_matrix: true
+  per_class_metrics: true
+  
+hardware:
+  device: "auto"  # auto, cpu, cuda
+  mixed_precision: true
+  gradient_accumulation_steps: 1

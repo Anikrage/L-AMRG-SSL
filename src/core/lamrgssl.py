@@ -15,21 +15,6 @@ from .self_supervised_learning import HierarchicalSSL
 from .uncertainty_processor import UncertaintyProcessor
 
 class LAMRGSSL(nn.Module):
-    """
-    L-AMRG-SSL: Lightweight Adaptive Multi-Resolution Graph-Enhanced Self-Supervised Learning
-    
-    A novel framework for brain tumor localization combining:
-    - Phase I: Adaptive Multi-Resolution processing (32→64→128)
-    - Phase II: Resource-Aware Graph Neural Networks with dynamic sparsification
-    - Phase III: Hierarchical Self-Supervised Learning with synthetic data
-    - Phase IV: Uncertainty-Guided Adaptive Processing
-    
-    Key Features:
-    - <2GB VRAM requirement through adaptive computation
-    - 30-40% computational reduction via confidence-based early termination
-    - 60-70% memory reduction through graph sparsification
-    - Integration with BraTS 2024 and dynamic dataset swapping
-    """
     
     def __init__(
         self,
@@ -185,7 +170,36 @@ class LAMRGSSL(nn.Module):
         self.logger.info("L-AMRG-SSL framework initialized successfully")
         self.logger.info(f"Target VRAM usage: <{self.config['uncertainty_config']['system_optimization']['max_memory_gb']}GB")
         self.logger.info("Feature integration will be built dynamically on first forward pass")
-        
+    
+    def safe_view_5d(x: torch.Tensor, C: int, D: int = 4, H: int = 4, W: int = 4) -> torch.Tensor:
+        """
+        View tensor as [B, C, D, H, W] using the actual leading batch dimension.
+        If numel mismatch prevents an exact view, fallback to adaptive pooling into the target grid.
+        """
+        if x.numel() == 0:
+            B = 0 if x.dim() > 0 else 1
+            return torch.zeros(B, C, D, H, W, device=x.device, dtype=x.dtype)
+        B = x.size(0) if x.dim() > 0 else 1
+        target_elems = B * C * D * H * W
+        if x.numel() == target_elems:
+            return x.view(B, C, D, H, W)
+        # Fallback: normalize to [B, C, d, h, w] then pool to D,H,W
+        if x.dim() == 2:
+            x = x.view(B, x.size(1), 1, 1, 1)
+        elif x.dim() == 3:
+            x = x.mean(1).unsqueeze(-1).unsqueeze(-1).unsqueeze(-1)
+        elif x.dim() == 4:
+            x = x.unsqueeze(2)
+        elif x.dim() >= 6:
+            x = x.view(B, -1, 1, 1, 1)
+        x = torch.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
+        x = torch.nn.functional.adaptive_avg_pool3d(x, (D, H, W))
+        if x.size(1) != C:
+            # Channel mismatch: project channels
+            proj = torch.nn.Conv3d(x.size(1), C, kernel_size=1, bias=False).to(x.device)
+            with torch.no_grad():
+                x = proj(x)
+        return x    
     def _setup_feature_integration(self, amr_features, gnn_features, ssl_features):
         """Dynamically setup feature integration based on actual feature dimensions."""
         
@@ -334,7 +348,6 @@ class LAMRGSSL(nn.Module):
         else:
             synthetic_global_features = None
         
-        # FIX: Use aggregated features instead of raw node features for SSL
         # Get batch-wise aggregated local features instead of all node features
         batch_size = amr_features.size(0)
         nodes_per_batch = gnn_outputs['node_features'].size(0) // batch_size

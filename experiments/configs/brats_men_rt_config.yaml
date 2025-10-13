@@ -1,0 +1,81 @@
+# BraTS-MEN-RT Experiment Configuration
+
+experiment:
+  name: "lamrgssl_brats_men_rt_meningioma"
+  description: "L-AMRG-SSL on BraTS-MEN-RT dataset for meningioma classification"
+  
+dataset:
+  name: "BraTS-MEN-RT"
+  task: "classification_and_localization" 
+  modalities: ["T1", "T1CE", "T2", "FLAIR"]
+  num_classes: 4  # Grade 1, 2, 3, + missing/background
+  
+  # Dataset characteristics from analysis
+  demographics:
+    age_range: [24, 77]
+    gender_distribution: {"F": 0.7, "M": 0.3}
+    
+  imaging_parameters:
+    x_resolution_range: [0.372, 1.016]  # mm
+    y_resolution_range: [0.372, 1.016]  # mm  
+    slice_thickness_range: [1.0, 2.0]   # mm
+    
+  missing_data:
+    grade_missing_rate: 0.5  # 50% missing grade information
+
+model:
+  architecture: "L-AMRG-SSL"
+  input_channels: 4
+  num_classes: 4
+  base_channels: 32
+  
+  # Adaptive multi-resolution processing
+  resolution_levels: [32, 64, 128]  # Adapt based on input resolution
+  confidence_threshold: 0.8
+  
+  # Graph neural network settings
+  graph_sparsity: 0.3
+  edge_threshold: 0.5
+  
+  # Memory optimization for varied resolutions
+  memory_efficient: true
+  max_resolution: 128  # Limit max resolution for memory
+
+training:
+  # Self-supervised learning emphasis due to missing labels
+  ssl_enabled: true
+  ssl_weight: 0.4  # Higher weight due to 50% missing labels
+  ssl_warmup_epochs: 25
+  
+  # Standard training parameters
+  epochs: 150
+  batch_size: 6  # Adjusted for memory efficiency with variable resolutions
+  learning_rate: 0.0008
+  weight_decay: 1e-4
+  
+  # Scheduler for long training
+  scheduler: "cosine_annealing"
+  
+  # Early stopping
+  patience: 20
+  monitor_metric: "val_accuracy"
+
+evaluation:
+  metrics: 
+    - "accuracy"
+    - "precision" 
+    - "recall"
+    - "f1_score"
+    - "auc"
+    - "confusion_matrix"
+    
+  # Medical imaging specific metrics
+  clinical_metrics:
+    - "grade_prediction_accuracy"
+    - "localization_dice_score"
+    - "resolution_adaptation_efficiency"
+    
+hardware:
+  device: "auto"
+  mixed_precision: true
+  memory_limit_gb: 8  # Conservative for varied image sizes

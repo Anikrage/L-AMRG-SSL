@@ -1,13 +1,7 @@
-#!/usr/bin/env python3
-"""
-debug_lamrgssl.py - Debug the L-AMRG-SSL import issue step by step
-"""
-
 import sys
 import traceback
 from pathlib import Path
 
-# Add project root to path
 sys.path.append(str(Path(__file__).parent.parent.parent))
 
 def test_individual_imports():
